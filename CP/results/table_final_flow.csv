@@ -1,8 +1,0 @@
-Step,n
-Children in registry,801
-Excluded: missing CRP / age / respiratory rate / household size / outcome,2
-Analysed,799
-Training set,639
-  of which pneumonia,174
-Test set,160
-  of which pneumonia,44
