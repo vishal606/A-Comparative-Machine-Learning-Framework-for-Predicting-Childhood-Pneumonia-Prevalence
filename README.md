@@ -41,7 +41,7 @@ Code, results and manuscript for a model-development study with internal validat
 ├── figs/                                # figures produced by the notebook (PNG)
 ├── models/improved_ensemble.joblib      # saved final ensemble with its recalibrator
 ├── paper.tex                            # latex file editor version
-└── OLD/                                 # earlier drafts and earlier notebooks (archive only)
+└── Previous_prediction                  # earlier drafts and earlier notebooks (archive only)
 ```
 
 Key files in `results/`:
