@@ -1,0 +1,533 @@
+\documentclass[5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=false,hidelinks]{hyperref}
+
+\biboptions{sort&compress}
+\def\sep{, }
+\setlist[itemize]{nosep,leftmargin=*}
+
+\journal{}
+
+\begin{document}
+
+\begin{graphicalabstract}
+\vfill
+\includegraphics[width=\textwidth]{figs/graphical_abstract.png}
+\vfill
+\end{graphicalabstract}
+
+\begin{highlights}
+\item Eleven algorithms were tested under one leakage-free pipeline; every setting and range is reported
+\item With 28 pre-specified predictors all algorithms plateau near AUC 0.90
+\item One admission sign, stridor (post hoc), plus a four-family ensemble raised test AUC to 0.926
+\item True nested CV (0.924) and a temporal split (0.927) agree; Brier score 0.077 after recalibration
+\item Crowding, passive smoking and vaccination add little once clinical signs are known
+\end{highlights}
+
+\begin{frontmatter}
+
+\title{A Comparative Machine Learning Framework for Predicting Childhood Pneumonia Prevalence: Integrating Household Crowding, Vaccination Status, and Passive Smoking as Socio-Environmental Determinants}
+
+\author[a]{Md Artad Chowdhury}
+\author[b]{Bishal Paul\corref{cor1}}
+\author[c]{Md. Asif Mredha}
+\author[d]{Shafiul Alam Faysal}
+\cortext[cor1]{Corresponding author: Bishal Paul, E-mail: paulvishal70@gmail.com}
+
+\address[a]{Bangladesh Medical University, Dhaka, Bangladesh}
+\address[b]{Department of Computer Science and Engineering, American International University-Bangladesh (AIUB), Dhaka, Bangladesh}
+\address[c]{Department of Applied Statistics and Data Science, Jahangirnagar University, Dhaka, Bangladesh}
+\address[d]{Department of Computer Science and Engineering, American International University-Bangladesh (AIUB), Dhaka, Bangladesh}
+
+\begin{abstract}
+\textbf{Background:} Childhood pneumonia is the leading infectious cause of death in children under five years, mainly in low- and middle-income countries, where laboratory tests and radiography are often unavailable at first contact.
+\textbf{Objectives:} To develop and internally validate diagnostic multivariable models for pneumonia among hospitalised children, to find out what limits their discrimination, and to test whether household crowding, vaccination status and passive smoking add predictive information.
+\textbf{Methods:} Public single-centre dataset from the Children's Hospital of Rabat, Morocco (801 records; 799 analysed). Outcome: a pneumonia-type main admission diagnosis (27.3\%). Eleven algorithms were compared on 28 pre-specified admission-time predictors in a leakage-free pipeline (imputation, scaling and SMOTE inside every fold). A stratified 80/20 split gave 639 training and 160 test children; all development used the training set only. After the 28-predictor models plateaued, 22 further admission-time variables were screened and a four-family ensemble (logistic regression, RBF support-vector machine, extra-trees, gradient boosting) was built on the 28 predictors plus laryngeal stridor, a post hoc addition. The test set was scored once. We report discrimination, calibration, decision-curve net benefit, DeLong tests, true nested cross-validation, a temporal split, subgroup and sensitivity analyses.
+\textbf{Results:} Of 799 children, 218 (27.3\%) had pneumonia. With 28 predictors the best models reached a test AUC of about 0.90 (logistic regression 0.895; tuned AdaBoost 0.913); changing algorithm alone added about 0.001 AUC in cross-validation. Adding stridor and the ensemble gave a test AUC of 0.926 (95\% CI 0.862--0.977; DeLong $p=0.031$ against the baseline), 0.924 in true nested cross-validation and 0.927 in a temporal split. After Platt recalibration the Brier score was 0.077 and the calibration slope 1.10 (0.82--1.80). At a threshold fixed on training data (0.39), sensitivity was 0.77 and specificity 0.96. Without the chest X-ray the ensemble reached an AUC of 0.918. Persons per room, smokers at home and vaccination variables had small SHAP importance.
+\textbf{Discussion:} Discrimination was good but internal and from one hospital; the improvement rests on a post hoc predictor that mainly excludes upper-airway illness, the test set has 44 events, and the positive label is a clinician's diagnosis made with the chest X-ray. External and prospective validation is required before any use.
+\textbf{Registration:} not registered (secondary analysis of public data).
+\end{abstract}
+\begin{keyword}
+Childhood pneumonia \sep Machine learning \sep Clinical prediction model \sep Probability calibration \sep Decision curve analysis \sep Nested cross-validation \sep SHAP \sep Household crowding \sep Vaccination \sep Low- and middle-income countries \sep TRIPOD+AI
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}
+Pneumonia is the leading infectious cause of death in children under five years of age worldwide, claiming approximately 700,000 lives annually, with over 95\% of cases concentrated in low- and middle-income countries (LMICs) \cite{ref1,ref2,ref3,ref4}. The diagnostic gap between high-resource and resource-constrained settings is acute: laboratory biomarkers, chest radiography and specialist assessment are frequently unavailable to the clinicians who are the first point of contact for febrile children in LMICs \cite{ref5,ref6}.
+
+Machine learning (ML) can combine clinical biomarkers, demographic variables and socio-environmental determinants into probabilistic risk estimates that inform triage. The paediatric pneumonia literature has, however, four recurring methodological gaps: (1) few studies test the independent contribution of socio-environmental determinants over a clinical baseline; (2) algorithm comparisons are rarely reported with every setting, search range and selection rule, so they cannot be reproduced; (3) probability calibration and decision-curve analysis, which medical-AI reviewers now expect, are often omitted; and (4) performance is seldom examined across demographic subgroups.
+
+\subsection{Socio-environmental determinants of childhood pneumonia}
+Household crowding raises pathogen exposure frequency and dose \cite{ref3,ref7}. Howie et al.\ found bed-sharing with a symptomatic person independently associated with pneumonia (OR 2.1, 95\% CI 1.3--3.4) in The Gambia \cite{ref8}, and Kamruzzaman et al.\ identified households with three or more persons per room as higher risk in Bangladesh \cite{ref3}. Vaccination protects directly and indirectly: unvaccinated children had 2.8 times the odds of community-acquired pneumonia in Brazil \cite{ref9}. Second-hand tobacco smoke impairs mucociliary defence and predisposes to lower respiratory tract infection \cite{ref1,ref3,ref10}, although binary self-report limits its individual-level discriminatory power \cite{ref6,ref10}.
+
+\subsection{Existing prediction models and gaps}
+Image-based models dominate the literature, for example capsule networks (97.2\% accuracy) \cite{ref11} and deep residual networks (96.7\%) \cite{ref12}, but they address a different task that is unavailable at community level. Among structured-data models, Serin et al.\ (AUC 0.87) modelled escalation of care \cite{ref4} and Demsash et al.\ (AUC 0.91) used nutritional and demographic features \cite{ref7}. Neither reported a feature ablation, calibration, decision-curve analysis or subgroup performance. Systematic reviews also show that ML rarely outperforms logistic regression on small tabular clinical data \cite{ref25,ref36}, which makes a controlled, paired comparison against a strong regression baseline essential.
+
+\subsection{Clinical validity requirements for medical AI}
+Calibration, the agreement between predicted and observed risk, is essential for models whose outputs drive decisions, since a model with an AUC of 0.89 can still be systematically overconfident \cite{ref13,ref27}. Decision-curve analysis shows whether a model improves net benefit over default strategies \cite{ref26}, and subgroup analysis shows whether performance is shared equitably \cite{ref14}. The TRIPOD+AI statement sets out what a transparent report of such a model must contain \cite{ref32}; this paper follows it (Appendix, Table~\ref{tab:tripod}).
+
+\subsection{Target population, intended use and users}
+The target population is children admitted to hospital with acute respiratory illness. The model is diagnostic: it estimates, at admission and before cultures, treatment or length of stay are known, the probability that the presentation corresponds to pneumonia, to support triage and confirmatory work-up. Intended users are hospital and primary-care clinicians. The work is a development and internal-validation study; no model is ready for clinical use.
+
+\subsection{Objectives and contributions}
+We aimed to (i) develop and internally validate pneumonia prediction models from admission data, (ii) benchmark eleven algorithms under identical leakage-free procedures with every setting reported, (iii) establish why discrimination plateaus and what removes the plateau, (iv) test whether crowding, vaccination and passive smoking contribute, and (v) report calibration, clinical utility, subgroup behaviour and robustness (true nested CV, temporal split, no-X-ray and narrow-outcome analyses) in full.
+
+% ------------------------------------------------------------------
+\section{Methods}
+This is a model development study with internal validation (TRIPOD+AI type 1b) \cite{ref32}.
+
+\subsection{Study design and analytic workflow}
+Figure~\ref{fig:workflow} shows one sequential workflow. (i) The public dataset was converted into a binary outcome and 28 predictors. (ii) Records missing one of four critical variables were excluded; other gaps were imputed inside the modelling pipeline. (iii) Data were split once, stratified 80/20 (639 training, 160 test). (iv) All model development, namely tuning, comparison, predictor-set choice, ensemble construction, recalibration and threshold selection, used the training set only. (v) The final model was frozen and scored once on the test set. (vi) Robustness analyses used all 799 children with the same pipeline. Every data-dependent operation was fitted on training data only.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig1_workflow.png}
+\caption{Analytic workflow. Dashed boxes separate operations restricted to the training set from the single evaluation on the held-out test set.}
+\label{fig:workflow}
+\end{figure}
+
+
+\subsection{Ethics statement}
+This is a secondary analysis of a publicly available, fully anonymised dataset (Mendeley Data, CC BY 4.0, DOI 10.17632/2d9dvnycjw.1) collected from children admitted to the Children's Hospital of Rabat, Morocco \cite{ref15}. No patients were recruited, contacted or followed by the authors. Institutional review board approval was not required for this secondary analysis of de-identified public data.
+
+\subsection{Study setting, participants and period}
+The data come from one tertiary paediatric hospital and include children admitted with acute respiratory illness between 2 November 2010 and 28 December 2011. The only eligibility requirement we applied was availability of four critical variables (Section~\ref{sec:missing}). There was no follow-up because the outcome is the diagnosis recorded at admission. The same dataset was used for development and evaluation through a random stratified split.
+
+\subsection{Dataset and outcome}
+The binary outcome (1 = pneumonia-type) was derived from the recorded main diagnosis and equals 1 for any of seven labels: pneumonia, dyspneic pneumopathy, staphylococcal pneumonia, bronchiolitis + pneumonia, asthma attack + pneumonia, pleuropneumonitis and interstitial pneumopathy. All other main diagnoses (for example bronchiolitis or asthma without pneumonia, and laryngeal dyspnea) were coded 0. The comparison group is therefore other acute respiratory illness, not healthy children. The label is the treating clinicians' diagnosis, not independently adjudicated, and was assigned with knowledge of the predictors (no blinding). The chest X-ray is both a predictor and part of the information used to diagnose (incorporation bias); this is examined in Section~\ref{sec:sens}. A narrower outcome definition is also examined.
+
+\subsection{Predictors}
+Twenty-eight admission-time predictors were fixed a priori (Table~\ref{tab:predictors}): clinical (12), demographic (6), socio-environmental (5) and vaccination (5). Persons per room is household size divided by rooms; age-appropriate vaccination status was one-hot encoded; the chest X-ray finding was encoded ordinally. Variables excluded on principle were the clinician's own diagnosis fields, treatments, length of stay, culture and PCR results (known only after admission) and variables recorded for a minority of children in a way that depends on the diagnosis (Wood-Downes score, labored breathing, pleural effusion, selected laboratory values). No data-driven feature selection was applied to the 28 pre-specified predictors: all entered every model, and no predictor was dropped, transformed (other than scaling) or selected using the outcome. The only data-driven choice of predictors is the post hoc addition of stridor (Section~\ref{sec:improve}).
+
+\begin{table*}[!t]
+\centering\footnotesize
+\caption{Definition and encoding of the 28 pre-specified predictors, and the post hoc predictor.}
+\label{tab:predictors}
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}Xp{5.4cm}@{}}
+\toprule
+Category & Predictor & Definition / encoding\\
+\midrule
+Clinical (12) & CRP, procalcitonin, SaO$_2$, temperature, respiratory rate, heart rate & Continuous (mg/L, ng/mL, \%, $^\circ$C, breaths/min, beats/min)\\
+ & Fever, crackles, wheezing, nasal flaring, cyanosis & Binary (history of fever; signs on examination)\\
+ & Chest X-ray & Ordinal: 0 normal, 1 ``NF'' (as coded in source), 2 other infiltrate, 3 endpoint pneumonia\\
+Demographic (6) & Age (months); sex; siblings; prematurity; breastfeeding; prior respiratory admission & Continuous, binary (1 = male), count, binary, binary, binary\\
+Socio-environmental (5) & Household size; rooms; persons per room; smokers at home; vitamin A & Counts; household size $\div$ rooms; binary (passive smoke, self-report); binary\\
+Vaccination (5) & Fully / partially / not vaccinated (one-hot); Hib doses; pneumococcal doses & Age-appropriate vaccination status; counts of doses\\
+Post hoc (1) & Laryngeal stridor & Binary, recorded at admission; added in Section~\ref{sec:improve}\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Inclusion, exclusion and missing data}\label{sec:missing}
+CRP, age, respiratory rate and household size were treated as critical; two of 801 records lacked one and were excluded, leaving 799 (218 pneumonia, 581 other). Other missing values were rare (oxygen saturation 4.1\%, procalcitonin 2.0\%, heart rate 1.5\%, all others below 1\%). A median imputer was the first step of the pipeline and was refitted on the training part of each fold, so no information from validation or test records entered the imputed values. Missingness indicators and engineered features were tried and lowered performance; they were not used.
+
+\subsection{Sample size}
+The sample was fixed by the public dataset. We evaluated adequacy by the criteria of Riley et al.\ \cite{ref33}: for 29 candidate predictors, prevalence 0.272 and a Cox-Snell $R^2$ of 0.438 (from out-of-fold training predictions), a shrinkage factor of 0.9 requires 435 children (precision of the overall risk within $\pm0.05$ requires 304). The training set (639 children, 174 events) exceeds this. The test set (160 children, 44 events) is small and gives wide intervals.
+
+\subsection{Data partitioning and prevention of information leakage}
+A single stratified 80/20 split (seed 42) gave 639 training (174 positive) and 160 test (44 positive) children. The test set was not used for tuning, model selection, predictor-set choice, scaling, imputation, oversampling, recalibration or threshold selection.
+
+\subsection{Preprocessing and class imbalance}
+Every model sat in the same pipeline: median imputation, standardisation, SMOTE \cite{ref17} (baseline and benchmark models only; five neighbours, minority class to parity) and the classifier. All steps were refitted on the training part of each fold, so synthetic samples came from training observations only and validation folds were never resampled. SMOTE is known to inflate predicted probabilities \cite{ref29}; calibration was therefore assessed explicitly, and the improved model did not use SMOTE.
+
+\subsection{Algorithms, tuning and selection}
+Eleven classifiers covered the main learner families (Table~\ref{tab:algos}): regularised logistic regression (the transparent baseline), decision tree, random forest \cite{ref18}, gradient boosting, AdaBoost \cite{ref30}, XGBoost \cite{ref19}, LightGBM \cite{ref20}, RBF support-vector machine \cite{ref31}, k-nearest neighbours, naive Bayes and a multilayer perceptron. Image networks and deep tabular models were not included because they address a different task or typically need larger samples \cite{ref25}. Eight of the eleven models were tuned by randomised search \cite{ref21} on the training set (5-fold stratified CV, ROC-AUC, seed 42; search spaces, budgets and selected values in Table~\ref{tab:algos}); decision tree, k-NN and naive Bayes kept fixed settings. Five tuned models (logistic regression, random forest, XGBoost, LightGBM, AdaBoost) entered the pre-specified selection comparison, and the one with the highest mean cross-validated AUC (0.900) was designated the baseline: tuned logistic regression with SMOTE ($C=0.00127$). The tuned SVM had a similar inner-CV AUC (0.900) but was not in that comparison set; its test AUC is in Table~\ref{tab:bench}.
+
+\begin{table*}[!t]
+\centering\footnotesize
+\caption{Algorithms, search spaces and selected values (training set, 5-fold stratified CV, objective ROC-AUC, seed 42). Unlisted parameters are library defaults.}
+\label{tab:algos}
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}rXp{3.6cm}@{}}
+\toprule
+Algorithm & Draws & Search space & Selected value\\
+\midrule
+Logistic regression & 20 & $C\sim$ log-uniform$[10^{-3},10^{2}]$; L2, lbfgs & $C=0.00127$\\
+Random forest & 40 & trees \{100,200,300,500\}; depth \{4,6,8,10,12,None\}; min leaf \{1,2,4\}; max features \{sqrt, log2, 0.5, 0.8\} & 200 trees; depth 10; leaf 1; log2\\
+XGBoost & 40 & trees 100--499; depth 3--9; LR 0.01--0.21; subsample 0.6--1; colsample 0.6--1; min child weight 1--9 & 120 trees; depth 5; LR 0.0193; min child weight 7\\
+LightGBM & 40 & trees 100--499; leaves 20--99; LR 0.01--0.21; subsample 0.6--1; colsample 0.6--1 & 162 trees; 71 leaves; LR 0.0316\\
+AdaBoost & 20 & trees \{50,100,150,200\}; LR 0.01--1.01 & 200 trees; LR 0.0681\\
+Gradient boosting & 30 & trees \{100,150,200,300\}; LR 0.01--0.21; depth \{3,4,5,6\}; subsample 0.6--1 & 300 trees; depth 6; LR 0.0379; subsample 0.747\\
+SVM (RBF) & 25 & $C\sim$ log-uniform$[10^{-2},10^{2}]$; $\gamma\sim$ log-uniform$[10^{-4},1]$ & $C=0.0308$; $\gamma=0.00957$\\
+MLP & 25 & layers \{(50),(100),(100,50),(150,50)\}; $\alpha\sim$ log-uniform$[10^{-5},10^{-1}]$; initial LR 0.0005--0.0105; max iter 500 & layers (100); $\alpha=0.0028$; LR 0.00097\\
+Decision tree, k-NN, naive Bayes & -- & fixed: max depth 5, min split 10 (Gini); $k=7$, uniform weights, Euclidean; var smoothing $10^{-9}$ & fixed\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Model improvement and the final model}\label{sec:improve}
+Because the 28-predictor models plateaued near AUC 0.90 regardless of algorithm, we investigated the plateau using the training set only. We compared three predictor sets, the 28 pre-specified, 28 plus stridor and 28 plus all 22 extra admission-time variables (history, examination and anthropometry, listed in the supplementary file), each with logistic regression and with an ensemble, on identical repeated $5\times4$ stratified CV folds, with paired differences. The ensemble gives equal weight to four probabilities: regularised logistic regression, RBF SVM, extra-trees \cite{ref34} and shallow histogram gradient boosting. Each component was tuned on a small pre-specified grid (training set, 5-fold $\times$ 2 repeats; Table~\ref{tab:ens}). The predictor set was chosen by the one-standard-error rule (smallest set within one SE of the best CV AUC): 28 + stridor. This choice was made after inspecting training data and is a post hoc finding.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Ensemble components: search grid and selected values.}
+\label{tab:ens}
+\begin{tabularx}{\columnwidth}{@{}p{1.9cm}Xp{2.0cm}@{}}
+\toprule
+Component & Grid & Selected\\
+\midrule
+Logistic regression & $C\in\{0.001,\ldots,1\}$ (7) & $C=0.01$\\
+RBF SVM & $C\in\{0.1,0.3,1,3\}$; $\gamma\in\{0.001,0.003,0.01,0.03\}$ & $C=0.3$, $\gamma=0.01$\\
+Extra-trees & min leaf \{1,2,4\}; max features \{sqrt, 0.5\}; 500 trees & leaf 2; sqrt\\
+Gradient boosting & LR \{0.03,0.1\}; depth \{2,3\}; L2 \{1,5\}; 200 iterations; min leaf 15 & LR 0.03; depth 2; L2 1\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Recalibration and classification threshold}
+The ensemble's probabilities were recalibrated by Platt scaling \cite{ref28} fitted to five-fold out-of-fold training predictions. The classification threshold maximised Youden's $J$ on the same out-of-fold predictions (0.394) and was applied unchanged to the test set.
+
+\subsection{Performance evaluation}
+Discrimination: AUC with a 95\% percentile bootstrap interval (1,000 resamples) and DeLong's paired test \cite{ref16}. Calibration: slope, calibration-in-the-large, quantile expected calibration error (ECE) and Brier score \cite{ref27}, each with bootstrap intervals. Clinical utility: decision-curve net benefit \cite{ref26},
+\begin{equation}
+\mathrm{NB}(p_t)=\frac{TP}{n}-\frac{FP}{n}\cdot\frac{p_t}{1-p_t},
+\end{equation}
+for thresholds $p_t=0.05$--$0.80$, against treat-all and treat-none. Internal validation: repeated $5\times4$ CV on all 799 children; true nested CV ($5\times2$ outer folds, tuning repeated in a 3-fold inner loop so that outer-test children never influence tuning) \cite{ref22,ref35}; and a temporal split (earliest 80\% of admissions for training, latest 20\% for testing). Subgroups and fairness: AUC, sensitivity and specificity by sex, age band, vaccination status, smoker at home and crowding (cut-off: training median, 2.7 persons per room); AUC only where a group had at least eight events and eight non-events. Explanation: SHAP \cite{ref24} values of the logistic-regression component.
+
+\subsection{Sensitivity analyses}\label{sec:sens}
+(a) Chest X-ray removed (27 predictors). (b) A narrower outcome excluding the 134 children labelled ``dyspneic pneumopathy'' (665 children, 84 events), with and without the X-ray. (c) AUC among children without stridor. These re-used the pipeline with a fresh stratified split.
+
+\subsection{Software and reproducibility}
+Python 3.13, scikit-learn 1.9.1 \cite{ref23}, imbalanced-learn 0.14.2, XGBoost 3.4.1, LightGBM 4.7.0, SHAP 0.54.1. Seeds are fixed (42). The run log records package versions and the SHA256 hash of the data file. The notebook runs from raw data to every table, figure and the saved model (Supporting Information).
+
+% ------------------------------------------------------------------
+\section{Open science and patient and public involvement}
+\textbf{Funding and conflicts of interest:} The authors received no specific funding for this work. The authors declare no competing interests.
+
+\noindent\textbf{Registration and protocol:} none; the predictor set and workflow were fixed before modelling except for stridor. \textbf{Data availability:} the dataset is public (DOI 10.17632/2d9dvnycjw.1). \textbf{Code and model availability:} the complete notebook, the saved ensemble with its recalibrator and all result tables are available in the public repository \url{https://github.com/vishal606/A-Comparative-Machine-Learning-Framework-for-Predicting-Childhood-Pneumonia-Prevalence} (Supporting Information). \textbf{Patient and public involvement:} none.
+
+% ------------------------------------------------------------------
+\section{Results}
+\subsection{Participants}
+Of 801 children, 799 were analysed; 218 (27.3\%) had pneumonia (training 174/639, test 44/160). Table~\ref{tab:chars} shows admission characteristics. Children with pneumonia were younger and had higher CRP, procalcitonin and temperature, more fever and crackles, and far more abnormal chest X-rays; they wheezed much less often (23.4\% vs 80.7\%), which reflects a comparison group rich in bronchiolitis and asthma. Crowding and household size did not differ. Stridor was recorded in 110 children (13.8\%), 60 of whom had a main diagnosis of laryngeal dyspnea; 7 of 110 (6.4\%) had pneumonia, against 30.6\% of children without stridor.
+
+\begin{table}[!t]
+\centering\scriptsize
+\caption{Participant characteristics by outcome (all 799 analysed). Median (IQR) or $n$ (\%); Mann--Whitney or $\chi^2$ test, descriptive only.}
+\label{tab:chars}
+\begin{tabular}{@{}p{3.0cm}p{1.65cm}p{1.65cm}c@{}}
+\toprule
+ & Pneum.\ ($n=218$) & Other ($n=581$) & $p$\\
+\midrule
+Age, months & 13.0 (6.0--24.0) & 21.0 (10.0--36.0) & $<0.001$\\
+CRP, mg/L & 34.5 (10.0--78.0) & 9.0 (3.0--23.0) & $<0.001$\\
+Procalcitonin, ng/mL & 0.92 (0.17--4.53) & 0.10 (0.05--0.26) & $<0.001$\\
+Oxygen saturation, \% & 95 (92--98) & 96 (94--98) & 0.004\\
+Temperature, $^\circ$C & 38.5 (37.8--39.0) & 37.2 (37.0--38.0) & $<0.001$\\
+Respiratory rate, /min & 60 (52--64) & 56 (48--60) & $<0.001$\\
+Heart rate, /min & 130 (118--143) & 122 (109--140) & 0.006\\
+Persons in household & 5 (4--7) & 5 (4--6) & 0.491\\
+Persons per room & 2.6 (2.0--3.5) & 2.6 (2.0--4.0) & 0.393\\
+Male sex & 134 (61.5) & 378 (65.1) & 0.390\\
+History of fever & 192 (88.1) & 351 (60.4) & $<0.001$\\
+Crackles & 44 (20.2) & 34 (5.9) & $<0.001$\\
+Wheezing & 51 (23.4) & 469 (80.7) & $<0.001$\\
+Nasal flaring & 151 (69.3) & 429 (73.8) & 0.230\\
+Cyanosis & 26 (11.9) & 45 (7.7) & 0.087\\
+Smoker at home & 99 (45.4) & 225 (38.7) & 0.102\\
+Prior respiratory admission & 44 (20.2) & 207 (35.6) & $<0.001$\\
+Fully vaccinated & 177 (81.2) & 524 (90.2) & $<0.001$\\
+Partially vaccinated & 35 (16.1) & 52 (9.0) & 0.006\\
+Unvaccinated & 4 (1.8) & 3 (0.5) & 0.175\\
+Laryngeal stridor (added predictor) & 7 (3.2) & 103 (17.7) & $<0.001$\\
+Chest X-ray normal & 70 (32.1) & 416 (71.6) & $<0.001$\\
+Chest X-ray ``NF'' & 50 (22.9) & 87 (15.0) & 0.011\\
+Chest X-ray other infiltrate & 29 (13.3) & 32 (5.5) & $<0.001$\\
+Chest X-ray endpoint pneumonia & 69 (31.7) & 46 (7.9) & $<0.001$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The 28 pre-specified predictors plateau near AUC 0.90}
+On the test set, tuned AdaBoost had the highest AUC (0.913), followed by XGBoost (0.908), random forest (0.899), SVM (0.896) and logistic regression (0.895) (Table~\ref{tab:bench}). Models with near-perfect training AUC (random forest, gradient boosting, LightGBM, MLP) over-fitted, with train--test gaps of 0.10--0.16. Logistic regression with SMOTE ranked well on AUC but had a poor Brier score (0.165) because oversampling inflates predicted risk. Cross-validation of the tuned models on all 799 children (not nested) gave 0.900 for logistic regression, 0.898 for random forest, 0.891 for AdaBoost, 0.889 for XGBoost and 0.883 for LightGBM, so the leading models were within noise of each other. The test set is small, so differences of 0.01--0.02 are not interpretable.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Eleven algorithms on 28 predictors, hold-out test set ($n=160$), sorted by test AUC.}
+\label{tab:bench}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Train AUC & Test AUC & Gap & Brier\\
+\midrule
+AdaBoost (tuned) & 0.911 & 0.913 & $-0.002$ & 0.130\\
+XGBoost (tuned) & 0.944 & 0.908 & 0.036 & 0.104\\
+Random forest (tuned) & 1.000 & 0.899 & 0.101 & 0.109\\
+SVM (tuned) & 0.912 & 0.896 & 0.016 & 0.112\\
+Logistic regression (tuned) & 0.910 & 0.895 & 0.015 & 0.165\\
+Gradient boosting (tuned) & 1.000 & 0.883 & 0.117 & 0.125\\
+Decision tree & 0.925 & 0.882 & 0.043 & 0.137\\
+LightGBM (tuned) & 1.000 & 0.881 & 0.119 & 0.110\\
+MLP (tuned) & 1.000 & 0.843 & 0.157 & 0.131\\
+k-NN ($k=7$) & 0.942 & 0.833 & 0.109 & 0.168\\
+Naive Bayes & 0.877 & 0.819 & 0.058 & 0.181\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where the extra discrimination comes from}
+In repeated $5\times4$ CV on the training set (Table~\ref{tab:cv}), changing the algorithm on the same 28 predictors gained $+0.001$ AUC. Adding stridor gained $+0.028$ for the ensemble, and the other 21 extra variables added nothing further ($+0.0005$). The ensemble with stridor beat the baseline in all 20 paired folds. The one-standard-error rule chose 28 + stridor (29 predictors).
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Training-set repeated CV ($5\times4$), paired against the baseline.}
+\label{tab:cv}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model, predictors & $p$ & CV AUC & Diff.\ (SE)\\
+\midrule
+Baseline (SMOTE, LR) & 28 & 0.897 & --\\
+LR, no SMOTE & 28 & 0.897 & $-0.000$ (0.001)\\
+LR + stridor & 29 & 0.918 & $+0.021$ (0.002)\\
+LR + all 22 extras & 50 & 0.915 & $+0.019$ (0.003)\\
+Ensemble & 28 & 0.898 & $+0.001$ (0.002)\\
+\textbf{Ensemble + stridor} & \textbf{29} & \textbf{0.926} & \textbf{$+0.029$ (0.003)}\\
+Ensemble + all extras & 50 & 0.926 & $+0.029$ (0.003)\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Hold-out test set ($n=160$, 44 events). $^{*}$DeLong test against the baseline.}
+\label{tab:test}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & AUC (95\% CI) & Diff. & $p^{*}$ & Brier\\
+\midrule
+Baseline (SMOTE LR) & 0.895 (0.828--0.949) & -- & -- & 0.165\\
+LR, 28, no SMOTE & 0.900 (0.836--0.952) & $+0.005$ & 0.37 & 0.118\\
+LR, 28 + stridor & 0.905 (0.840--0.962) & $+0.010$ & 0.49 & 0.110\\
+\textbf{Ensemble + stridor} & \textbf{0.926 (0.862--0.977)} & \textbf{$+0.031$} & \textbf{0.031} & \textbf{0.085}\\
+Ensemble, recalibr. & 0.926 & -- & -- & 0.077\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Final model performance}
+On the single test evaluation the ensemble reached an AUC of 0.926 (95\% CI 0.862--0.977); its gain over the baseline ($+0.031$) was significant by DeLong's test ($p=0.031$), whereas logistic regression without SMOTE ($+0.005$, $p=0.37$) or with stridor alone ($+0.010$, $p=0.49$) did not differ significantly (Table~\ref{tab:test}, Fig.~\ref{fig:roc}). The three internal checks agree (Table~\ref{tab:robust}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig2_roc.png}
+\caption{ROC curves on the hold-out test set: final ensemble versus the baseline.}
+\label{fig:roc}
+\end{figure}
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Robustness of the improvement (all 799 children unless stated).}
+\label{tab:robust}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Analysis & Baseline & Final & Diff.\ (SE)\\
+\midrule
+Repeated $5\times4$ CV & 0.896 & 0.926 & $+0.030$ (0.003)\\
+True nested CV ($5\times2$, tuning inside) & 0.899 & 0.924 & $+0.025$ (0.004)\\
+Temporal split (latest 20\%, $n=160$) & 0.879 & 0.927 & $+0.048$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Calibration and clinical utility}
+The raw ensemble was under-confident (test calibration slope 1.61, 95\% CI 1.19--2.63; Brier 0.085; ECE 0.088). After Platt recalibration the slope was 1.10 (0.82--1.80), the Brier score 0.077 (0.049--0.105) and the ECE 0.060; calibration-in-the-large was 0.29 ($-0.21$ to 0.75), mean predicted risk 0.249 versus 0.275 observed (Fig.~\ref{fig:calib}). A model that always predicts the training prevalence has a Brier score of 0.199. The threshold chosen on training data (0.394) gave test sensitivity 0.77, specificity 0.96, positive predictive value 0.87 and negative predictive value 0.92. Net benefit exceeded both treat-all and treat-none over all thresholds examined (0.05--0.80) (Fig.~\ref{fig:dca}); the uncalibrated SMOTE baseline fell close to treat-all at low thresholds.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig3_calibration.png}
+\caption{Calibration of the ensemble on the test set (quintiles of predicted risk).}
+\label{fig:calib}
+\end{figure}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig4_decision_curve.png}
+\caption{Decision-curve analysis on the test set.}
+\label{fig:dca}
+\end{figure}
+
+\subsection{Subgroup and fairness analysis}
+Discrimination was good in every group large enough to evaluate, but intervals are wide (Table~\ref{tab:subgroup}). It was lowest in children aged 24 months or older (AUC 0.86, 11 events; sensitivity 0.64) and in homes with a smoker (AUC 0.88). Vaccination ``none'' ($n=2$) and ``partial'' ($n=19$) were too small for an AUC.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Subgroup performance on the test set (threshold 0.394).}
+\label{tab:subgroup}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Group & $n$/events & AUC (95\% CI) & Sens. & Spec.\\
+\midrule
+Female & 58/12 & 0.91 (0.74--0.99) & 0.75 & 0.91\\
+Male & 102/32 & 0.94 (0.87--0.99) & 0.78 & 0.99\\
+Age $<$12 months & 50/19 & 0.93 (0.85--0.98) & 0.84 & 0.87\\
+Age 12--23 months & 47/14 & 0.95 (0.88--1.00) & 0.79 & 1.00\\
+Age $\geq$24 months & 63/11 & 0.86 (0.67--0.99) & 0.64 & 0.98\\
+Fully vaccinated & 139/36 & 0.92 (0.84--0.98) & 0.75 & 0.96\\
+Smoker at home: no & 101/27 & 0.95 (0.92--0.98) & 0.74 & 0.95\\
+Smoker at home: yes & 59/17 & 0.88 (0.74--1.00) & 0.82 & 0.98\\
+Crowding $\leq$2.7 p/room & 84/21 & 0.93 (0.83--0.99) & 0.71 & 1.00\\
+Crowding $>$2.7 p/room & 76/23 & 0.92 (0.82--0.99) & 0.83 & 0.91\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity analyses and explanation}
+Without the chest X-ray, the ensemble reached a training-CV AUC of 0.918 (with X-ray 0.926), against 0.884 for the 28-predictor logistic regression without X-ray. Among children without stridor the AUC rose only from 0.920 to 0.925. For the 28-predictor models, removing the X-ray lowered test AUC to 0.874 (logistic regression), 0.887 (random forest), 0.839 (XGBoost) and 0.829 (LightGBM); a narrower outcome lowered it to 0.743, 0.828, 0.834 and 0.780 respectively (Table~\ref{tab:sens}), so reported discrimination applies mainly to the broad label used here.
+
+By mean absolute SHAP value (Fig.~\ref{fig:shap}), wheezing (0.44, lowering risk), chest X-ray (0.24), CRP (0.23), temperature (0.22), stridor (0.21, lowering risk), age (0.16, younger children higher risk) and fever (0.16) were most influential. Socio-environmental determinants contributed little: smokers at home ranked 11th (0.07), Hib and pneumococcal dose counts followed (0.05, 0.03), and persons per room was outside the top 15.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig5_shap.png}
+\caption{SHAP summary (logistic-regression component of the final ensemble, test set).}
+\label{fig:shap}
+\end{figure}
+\begin{table}[!t]
+\centering\footnotesize
+\caption{28-predictor models: sensitivity to the X-ray and outcome definition (test AUC, point estimates; separate split).}
+\label{tab:sens}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Variant ($n$/events) & LR & RF & XGB & LGBM\\
+\midrule
+No X-ray (799/218) & 0.874 & 0.887 & 0.839 & 0.829\\
+Narrow outcome (665/84) & 0.743 & 0.828 & 0.834 & 0.780\\
+Narrow, no X-ray (665/84) & 0.752 & 0.813 & 0.819 & 0.790\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Discussion}
+\subsection{Interpretation of main results}
+In this single-centre hospital cohort, a model built on routine admission data separated pneumonia from other respiratory illness with a test AUC of 0.926 and usable calibration after recalibration. The most informative result for model builders is negative: with the 28 pre-specified predictors, eleven algorithms, tuning and ensembling gave no reliable gain over a regularised logistic regression (AUC about 0.90), as reviews of ML on small tabular data would predict \cite{ref25,ref36}. The predictor set, not the algorithm, was saturated.
+
+The gain came from one added sign. Stridor marks upper-airway obstruction, a group in which pneumonia is uncommon (6.4\%) and which the other signs confuse with pneumonia; among children without stridor the AUC rose only from 0.920 to 0.925. Household crowding, passive smoking and vaccination status, the determinants named in the title, had small SHAP importance once clinical and laboratory signs were in the model and crowding did not differ by outcome (median 2.6 persons per room in both groups). This does not weaken their value as population-level risk factors \cite{ref8,ref9}; it shows they add little to discrimination among children already ill enough to be admitted. Wheezing was strongly inversely related to the label because the comparison group is rich in bronchiolitis and asthma.
+
+Probability quality improved too. SMOTE inflated predicted risks (baseline Brier 0.165), whereas the models without it and the recalibrated ensemble gave Brier scores of 0.118 and 0.077; for a model meant to give a probability, calibration matters as much as the AUC \cite{ref27}. Our earlier ``nested'' estimate (0.8999) scored tuned models on all children and was not truly nested; the correct nested baseline was 0.899, so the baseline was not inflated, but the distinction matters for reporting \cite{ref22,ref35}.
+
+\subsection{Comparison with existing literature}
+Table~\ref{tab:lit} situates the model. The test AUC (0.926) is above that of Serin et al.\ (0.87) \cite{ref4} and close to Demsash et al.\ (0.91) \cite{ref7}, which used a different population, a larger dataset and nutritional variables, so the figures are not directly comparable. Image-based models report accuracy rather than AUC and need radiography \cite{ref11,ref12}. This study differs mainly in its breadth of validation (true nested CV, temporal split, calibration, decision curves, subgroup and sensitivity analyses) and in explicit reporting of the null result for the socio-environmental variables.
+
+\begin{table*}[!t]
+\centering\footnotesize
+\caption{Comparison with existing ML studies on paediatric pneumonia.}
+\label{tab:lit}
+\begin{tabularx}{\textwidth}{@{}p{2.4cm}p{2.3cm}p{2.1cm}p{2.6cm}X@{}}
+\toprule
+Study & Best model & Dataset & Reported performance & Distinction\\
+\midrule
+Demsash et al.\ \cite{ref7} & XGBoost & Ethiopian DHS & AUC 0.91 & Nutritional and demographic variables; no calibration or subgroups\\
+Serin et al.\ \cite{ref4} & Random forest & Turkey, hospital & AUC 0.87 & Severity escalation; no calibration or decision curves\\
+Salamon \& Ksiazek \cite{ref11} & Capsule network & Chest X-ray & Accuracy 97.2\% & Imaging diagnosis; requires radiography\\
+Liang \& Zheng \cite{ref12} & Deep residual network & Chest X-ray & Accuracy 96.7\% & Transfer learning; requires radiography\\
+This study & Four-family ensemble & Morocco, hospital ($n=799$) & Test AUC 0.926; nested CV 0.924 & Leakage-free benchmark, post hoc plateau analysis, calibration, DCA, subgroups, sensitivity\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Limitations}
+\begin{itemize}[leftmargin=*,nosep]
+\item \textbf{Post hoc predictor.} Stridor was added after exploring training data. The choice used training folds only and the gain held in nested and temporal checks, yet the estimate is likely optimistic and needs prospective confirmation.
+\item \textbf{No external validation.} All data come from one Moroccan hospital; performance in other settings, epidemics or case mixes is unknown.
+\item \textbf{Small test set.} 160 children with 44 events give wide intervals; subgroup estimates are wider still, and vaccination ``none'' and ``partial'' could not be assessed.
+\item \textbf{Outcome definition and incorporation bias.} The label is a discharge diagnosis made with knowledge of the X-ray; 134 of 218 positives are the non-specific ``dyspneic pneumopathy'', and discrimination of the 28-predictor models fell with a narrower label. Removing the X-ray reduces but does not remove the concern.
+\item \textbf{Population.} The comparison group is other respiratory illness, not healthy children; the model separates pneumonia from bronchiolitis, asthma and croup, not from absence of disease.
+\item \textbf{Internal validation only.} Nested CV and a temporal split come from the same cohort; split and clustering effects are not examined.
+\item \textbf{Predictor availability.} CRP, procalcitonin and radiography may be unavailable at admission in many settings, and the model has not been tested in use.
+\item \textbf{Untuned comparators and SMOTE.} Only the eight main models were tuned, and class weighting was not compared with SMOTE in the benchmark.
+\end{itemize}
+
+\subsection{Fairness, intended use and implementation}
+Performance was similar by sex, vaccination status and crowding. It was lower for children aged 24 months or older (sensitivity 0.64) and in homes with a smoker (AUC 0.88), but intervals overlap and numbers are small, so these differences can be neither claimed nor excluded. Missing predictors can be imputed by the training median, but each imputed value removes information; records without a critical variable should not be scored. Before any use the model needs external and prospective validation, local recalibration, testing in older children and other socio-economic settings, and a decision on the acceptable miss rate. Outputs are intended as decision support for triage and work-up, not as a diagnosis.
+
+% ------------------------------------------------------------------
+\section{Conclusion}
+A transparent, leakage-free comparison of eleven algorithms showed that 28 pre-specified admission predictors support an AUC of about 0.90 whichever algorithm is used. A single post hoc admission sign, laryngeal stridor, together with a four-family ensemble raised the test AUC to 0.926, with true nested CV 0.924, a temporal AUC of 0.927 and a recalibrated Brier score of 0.077. Household crowding, passive smoking and vaccination status added little discrimination once clinical signs were known. The model is a research prototype: validation is internal, the improvement is post hoc, the label is a clinician's diagnosis, and external and prospective validation is required before any use.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Md Artad Chowdhury:} Conceptualization, Investigation, Data curation, Resources, Writing -- original draft. \textbf{Bishal Paul:} Methodology, Software, Formal analysis, Validation, Visualization, Writing -- original draft, Writing -- review \& editing, Supervision, Project administration. \textbf{Md.\ Asif Mredha:} Formal analysis, Validation, Visualization, Writing -- review \& editing. \textbf{Shafiul Alam Faysal:} Methodology, Software, Validation, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Acknowledgments}
+The authors thank Tligui, H., Hattoufi, K., Jroundi, I., Mahraoui, C., and Bassat, Q. for compiling and publicly sharing the pediatric respiratory infection dataset (Mendeley Data, DOI 10.17632/2d9dvnycjw.1, CC BY 4.0).
+
+
+\appendix
+\section{TRIPOD+AI checklist}
+\setcounter{table}{11}
+\renewcommand{\thetable}{A.\arabic{table}}
+\begin{table*}[!t]
+\centering\footnotesize
+\caption{TRIPOD+AI checklist \cite{ref32}: location of each reporting item (development with internal validation; items not applicable are marked).}
+\label{tab:tripod}
+\begin{tabularx}{\textwidth}{@{}p{4.2cm}p{2cm}X@{}}
+\toprule
+Section / topic & Item & Reported in\\
+\midrule
+Title, Abstract & 1, 2 & Title page; Abstract\\
+Background and objectives & 3a--3d, 4 & Introduction (all subsections)\\
+Data and participants & 5a--5c, 6a--6c & Sections 2.1, 2.3, 2.6; Table~\ref{tab:chars}\\
+Outcome & 8a--8c & Section 2.4 (not blinded; assessed at admission diagnosis)\\
+Predictors & 9a--9c & Section 2.5; Table~\ref{tab:predictors}\\
+Sample size & 10 & Section 2.7\\
+Missing data & 11 & Section 2.6\\
+Analytical methods & 12a--12g & Sections 2.10, 2.11, 2.13; Tables~\ref{tab:algos}, \ref{tab:ens}\\
+Class imbalance & 13 & Preprocessing and class imbalance; SMOTE vs none\\
+Fairness & 14 & Section 2.13; Table~\ref{tab:subgroup}\\
+Model output, training vs evaluation & 15, 16 & Recalibration and threshold; data partitioning\\
+Ethics, open science, PPI & 17, 18a--18f, 19 & Sections 2.2 and 3\\
+Participants (results) & 20a--20c & Section 4.1; Table~\ref{tab:chars}; no external data\\
+Model development and specification & 21, 22 & Sections 2.11, 2.10; Supporting Information (saved ensemble)\\
+Performance & 23a, 23b & Tables~\ref{tab:test}, \ref{tab:robust}, \ref{tab:subgroup}; Figs~\ref{fig:roc}--\ref{fig:dca}\\
+Interpretation, limitations, usability & 24--27 & Discussion; Fig.~\ref{fig:shap}\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\bibliographystyle{elsarticle-num}
+\begin{thebibliography}{99}\small
+\bibitem{ref1} Sivasubramaniam M, Vaithilingan S. Childhood pneumonia in low- and middle-income countries: a systematic review of prevalence, risk factors, and healthcare-seeking behaviors. Cureus. 2024;16(4):e57636.
+\bibitem{ref2} Kenganal R, Basavaraj, Mavinahalli A, Sanikam H. Clinical and sociodemographic profile of pneumonia in children. Panacea J Med Sci. 2024;14:204--209.
+\bibitem{ref3} Kamruzzaman M, Rahman MA, Hasan MJ, Islam MS. Risk factors of pneumonia in children: a study in Bangladesh. Am J Pediatr. 2025;11(1):7--13.
+\bibitem{ref4} Serin O, Gunay S, Aksoy F, Simsek D. Predicting escalation of care for childhood pneumonia using machine learning. JMIRx Med. 2025;6:e57719.
+\bibitem{ref5} Marangu D, Zar HJ. Childhood pneumonia in low- and middle-income countries: an update. Paediatr Respir Rev. 2019;32:3--9.
+\bibitem{ref6} Lu Y. Determinants of childhood pneumonia: a retrospective analysis. Front Med (Lausanne). 2025;12.
+\bibitem{ref7} Demsash AW, Bekele MM, Walle AD, Amsalu ET, Chereka AA, Tarekegn BT, et al. Data-driven machine learning algorithm for pneumonia prediction among children in Ethiopia. BMC Infect Dis. 2025;25(1):647.
+\bibitem{ref8} Howie SRC, Schellenberg J, Chimah O, Ideh RC, Ebruke BE, Oluwalana C, et al. Childhood pneumonia and crowding, bed-sharing and nutrition: a case-control study from The Gambia. Int J Tuberc Lung Dis. 2016;20(10):1405--1415.
+\bibitem{ref9} da Fonseca Lima EJ, Mello MJG, Albuquerque MFPM, Lopes MIL, Serra GHC, Lima DEP, et al. Risk factors for community-acquired pneumonia in children under five years of age in the post-pneumococcal conjugate vaccine era in Brazil: a case control study. BMC Pediatr. 2016;16(1):157.
+\bibitem{ref10} Nyuydzedze SS, Kamgno J, Nkwescheu AS. Predictors of community acquired pneumonia in children in Cameroon. J Public Health Epidemiol. 2024;16(3).
+\bibitem{ref11} Salamon S, Ksiazek W. Capsule neural networks for pediatric pneumonia detection from chest x-ray. J Clin Med. 2025;14(20).
+\bibitem{ref12} Liang G, Zheng L. A transfer learning method with deep residual network for pediatric pneumonia diagnosis. Comput Methods Programs Biomed. 2020;187:104964.
+\bibitem{ref13} Barday MM, Slogrove AL, Engelbrecht AL. Risk factors associated with severity of pneumonia. J Pan Afr Thorac Soc. 2022;3(3).
+\bibitem{ref14} Osman RI, Mohammed SH, Ahmed AE. Magnitude and associated factors of pneumonia among under-five children in Ethiopia. BMC Pediatr. 2025;25(1).
+\bibitem{ref15} Tligui H, Hattoufi K, Jroundi I, Mahraoui C, Bassat Q. Pediatric respiratory infections: epidemiological and etiological data from a cohort of 801 Moroccan children [data set]. Mendeley Data, V1; 2024. doi:10.17632/2d9dvnycjw.1.
+\bibitem{ref16} DeLong ER, DeLong DM, Clarke-Pearson DL. Comparing the areas under two or more correlated receiver operating characteristic curves: a nonparametric approach. Biometrics. 1988;44(3):837--845.
+\bibitem{ref17} Chawla NV, Bowyer KW, Hall LO, Kegelmeyer WP. SMOTE: synthetic minority over-sampling technique. J Artif Intell Res. 2002;16:321--357.
+\bibitem{ref18} Breiman L. Random forests. Mach Learn. 2001;45(1):5--32.
+\bibitem{ref19} Chen T, Guestrin C. XGBoost: a scalable tree boosting system. Proc 22nd ACM SIGKDD Int Conf Knowledge Discovery and Data Mining. 2016:785--794.
+\bibitem{ref20} Ke G, Meng Q, Finley T, Wang T, Chen W, Ma W, et al. LightGBM: a highly efficient gradient boosting decision tree. Adv Neural Inf Process Syst. 2017;30:3146--3154.
+\bibitem{ref21} Bergstra J, Bengio Y. Random search for hyper-parameter optimization. J Mach Learn Res. 2012;13:281--305.
+\bibitem{ref22} Cawley GC, Talbot NLC. On over-fitting in model selection and subsequent selection bias in performance evaluation. J Mach Learn Res. 2010;11:2079--2107.
+\bibitem{ref23} Pedregosa F, Varoquaux G, Gramfort A, Michel V, Thirion B, Grisel O, et al. Scikit-learn: machine learning in Python. J Mach Learn Res. 2011;12:2825--2830.
+\bibitem{ref24} Lundberg SM, Lee SI. A unified approach to interpreting model predictions. Adv Neural Inf Process Syst. 2017;30:4765--4774.
+\bibitem{ref25} Grinsztajn L, Oyallon E, Varoquaux G. Why do tree-based models still outperform deep learning on typical tabular data? Adv Neural Inf Process Syst. 2022;35:507--520.
+\bibitem{ref26} Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. Med Decis Making. 2006;26(6):565--574.
+\bibitem{ref27} Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17:230.
+\bibitem{ref28} Platt JC. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In: Smola AJ, Bartlett P, Sch\"olkopf B, Schuurmans D, editors. Advances in Large Margin Classifiers. Cambridge, MA: MIT Press; 1999. p. 61--74.
+\bibitem{ref29} van den Goorbergh R, van Smeden M, Timmerman D, Van Calster B. The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression. J Am Med Inform Assoc. 2022;29(9):1525--1534.
+\bibitem{ref30} Freund Y, Schapire RE. A decision-theoretic generalization of online learning and an application to boosting. J Comput Syst Sci. 1997;55(1):119--139.
+\bibitem{ref31} Cortes C, Vapnik V. Support-vector networks. Mach Learn. 1995;20(3):273--297.
+\bibitem{ref32} Collins GS, Moons KGM, Dhiman P, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. BMJ. 2024;385:e078378. doi:10.1136/bmj-2023-078378.
+\bibitem{ref33} Riley RD, Ensor J, Snell KIE, et al. Calculating the sample size required for developing a clinical prediction model. BMJ. 2020;368:m441.
+\bibitem{ref34} Geurts P, Ernst D, Wehenkel L. Extremely randomized trees. Mach Learn. 2006;63:3--42.
+\bibitem{ref35} Varma S, Simon R. Bias in error estimation when using cross-validation for model selection. BMC Bioinformatics. 2006;7:91.
+\bibitem{ref36} Christodoulou E, Ma J, Collins GS, Steyerberg EW, Verbakel JY, Van Calster B. A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. J Clin Epidemiol. 2019;110:12--22.
+\end{thebibliography}
+
+\end{document}
