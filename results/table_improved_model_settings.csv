@@ -1,0 +1,8 @@
+Component,Setting
+LR,"{'C': 0.01}, L2, median imputation, standardisation"
+SVM,"RBF, {'C': 0.3, 'gamma': 0.01}, Platt probabilities"
+ExtraTrees,"500 trees, {'min_samples_leaf': 2, 'max_features': 'sqrt'}"
+HistGradientBoosting,"{'learning_rate': 0.03, 'max_depth': 2, 'l2_regularization': 1.0}, max_iter=200, min_samples_leaf=15"
+Search,grids in 18.2b; mean AUC of 5-fold x 2 repeats on the training set; best mean AUC taken
+Combination,equal-weight mean of the four predicted probabilities
+Recalibration,Platt scaling fitted on 5-fold out-of-fold training predictions

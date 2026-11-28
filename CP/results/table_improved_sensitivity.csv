@@ -1,0 +1,6 @@
+Check,AUC
+Ensemble with X-ray,0.9257382307761814
+Ensemble WITHOUT X-ray,0.9183979398210896
+28-predictor LR WITHOUT X-ray,0.8835257974157404
+Children without stridor only: 28-predictor LR,0.9196261971239419
+Children without stridor only: ensemble,0.9245387742673584

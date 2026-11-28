@@ -1,0 +1,18 @@
+{
+  "LR": {
+    "C": 0.01
+  },
+  "SVM": {
+    "C": 0.3,
+    "gamma": 0.01
+  },
+  "ET": {
+    "min_samples_leaf": 2,
+    "max_features": "sqrt"
+  },
+  "HGB": {
+    "learning_rate": 0.03,
+    "max_depth": 2,
+    "l2_regularization": 1.0
+  }
+}
