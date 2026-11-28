@@ -1,0 +1,15 @@
+Cohort: 799 hospitalised children after cleaning, 27.3% labelled pneumonia under the primary (broad) definition; single centre.
+Model selection: Random Forest had the highest mean CV AUC (0.883). 3 model(s) were within one SE (0.873): Random Forest, SVM (RBF), Logistic Regression. Logistic Regression is the simplest of these (CV AUC 0.882, train-CV gap 0.042), so it is the single model used for everything below.
+Final test result (Logistic Regression, tuned): ROC-AUC 0.902 (95% CI 0.835-0.955); PR-AUC 0.814 (95% CI 0.697-0.908); Brier 0.104 (95% CI 0.073-0.136). Thresholds were chosen on training OOF predictions; the test set had 44 positives, so intervals are wide.
+Resampling check (CV AUC change from SMOTENC vs none): AdaBoost: dAUC -0.001 (within 1 SE); Logistic Regression: dAUC -0.018 (within 1 SE); Random Forest: dAUC -0.008 (within 1 SE).
+Socio-environmental added value, without labs/X-ray (S3 vs S2): CV dAUC -0.002, test dAUC -0.001 [-0.017, +0.015].
+Socio-environmental added value on top of the full work-up (S5 vs S4): CV dAUC -0.001, test dAUC -0.001 [-0.018, +0.014].
+Socio-environmental features alone reach CV AUC 0.569 (S1).
+PersonsPerRoom: OR 0.92 (0.70-1.21; per 1 SD; S3 model; CI includes 1); permutation-importance rank 13 of 28.
+SmokersAtHome: OR 1.48 (0.92-2.39; Yes vs No; S3 model; CI includes 1); permutation-importance rank 27 of 28.
+Vacc_Full: OR 0.33 (0.02-4.35; Yes vs No; S3 model; CI includes 1); permutation-importance rank 24 of 28.
+Vacc_Partial: OR 0.48 (0.03-6.93; Yes vs No; S3 model; CI includes 1); permutation-importance rank 18 of 28.
+Top features by permutation importance: Wheezing, CRP, XR_Other, SaO2, Temperature.
+Grouped permutation (AUC drop): Clinical signs & demographics 0.255; Chest X-ray 0.027; Laboratory (CRP, PCT) 0.022; Socio-environmental 0.005.
+Sensitivity to label definition (S5 CV AUC): Primary (broad list) 0.896; Strict, ambiguous = negative 0.800; Strict, ambiguous excluded 0.879; Clinical-criteria column 0.855.
+Temporal hold-out AUC: 0.875 (0.815-0.934) vs 0.902 on the random hold-out.
