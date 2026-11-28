@@ -40,7 +40,7 @@ Code, results and manuscript for a model-development study with internal validat
 ├── results/                             # all result tables, run logs and tuned parameters (CSV/JSON)
 ├── figs/                                # figures produced by the notebook (PNG)
 ├── models/improved_ensemble.joblib      # saved final ensemble with its recalibrator
-├── CP/, CP.zip                          # duplicate snapshot of the files above
+├── paper.tex                            # latex file editor version
 └── OLD/                                 # earlier drafts and earlier notebooks (archive only)
 ```
 
