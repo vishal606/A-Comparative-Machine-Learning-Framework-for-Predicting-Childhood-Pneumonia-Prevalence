@@ -1,0 +1,55 @@
+{
+  "software_versions": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0",
+    "xgboost": "3.1.3",
+    "lightgbm": "4.6.0",
+    "imblearn": "0.14.1",
+    "shap": "0.50.0"
+  },
+  "random_seed": 42,
+  "n_patients_final": 799,
+  "n_features": 28,
+  "prevalence": 0.27284105131414266,
+  "train_size": 639,
+  "test_size": 160,
+  "primary_model": "Logistic Regression (Tuned)",
+  "primary_nested_cv_auc": 0.899792734886961,
+  "final_hyperparameters": {
+    "Logistic Regression": {
+      "C": 0.001267425589893723,
+      "penalty": "l2",
+      "solver": "lbfgs"
+    },
+    "Random Forest": {
+      "n_estimators": 200,
+      "min_samples_leaf": 1,
+      "max_features": "log2",
+      "max_depth": 10
+    },
+    "XGBoost": {
+      "colsample_bytree": 0.8832290311184181,
+      "learning_rate": 0.014116898859160489,
+      "max_depth": 4,
+      "min_child_weight": 8,
+      "n_estimators": 393,
+      "subsample": 0.6003115063364057
+    },
+    "AdaBoost": {
+      "learning_rate": 0.06808361216819946,
+      "n_estimators": 200
+    },
+    "LightGBM": {
+      "colsample_bytree": 0.610167650697638,
+      "learning_rate": 0.031578285398660894,
+      "n_estimators": 162,
+      "num_leaves": 71,
+      "subsample": 0.8253102287905535
+    }
+  },
+  "model_selection_criterion": "Highest mean nested-CV ROC-AUC",
+  "tuning_method": "RandomizedSearchCV, scoring=roc_auc, 5-fold stratified inner CV"
+}

@@ -1,0 +1,2 @@
+Training n,Training events,Training start,Training end,Later n,Later events,Later start,Later end,Later ROC-AUC,Later PR-AUC,Later Brier,Selected parameters
+624,173,2010-11-02,2011-10-10,175,45,2011-10-11,2011-12-28,0.8721367521367521,0.6820027282270571,0.13215417611274488,{'model__C': 0.01}
